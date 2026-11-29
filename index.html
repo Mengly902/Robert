@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TK Shop · Voice Over ខ្មែរ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0f1720; --panel:#17212d; --line:#26364a; --text:#e8eef5; --muted:#9fb0c3;
+    --accent:#f59e0b; --accent2:#22c55e; --danger:#ef4444;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+       font-family:"Kantumruy Pro","Khmer OS","Leelawadee UI","Khmer UI",sans-serif;line-height:1.6}
+  header{padding:18px 24px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px}
+  .logo{background:var(--accent);color:#111;font-weight:700;border-radius:10px;padding:6px 12px;font-size:20px}
+  header h1{font-size:20px;margin:0}
+  header small{color:var(--muted);display:block;font-size:13px}
+  main{max-width:1150px;margin:0 auto;padding:20px;display:grid;grid-template-columns:1fr 360px;gap:20px}
+  @media(max-width:900px){main{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+  h2{font-size:16px;margin:0 0 10px;color:var(--accent)}
+  label{font-size:14px;color:var(--muted)}
+  textarea{width:100%;min-height:260px;resize:vertical;background:#0b121a;color:var(--text);
+           border:1px solid var(--line);border-radius:10px;padding:14px;font:inherit;font-size:18px}
+  textarea:focus,select:focus{outline:2px solid var(--accent);border-color:transparent}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .between{justify-content:space-between}
+  select{background:#0b121a;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit}
+  .voices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 14px}
+  .voice{border:2px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;text-align:center;user-select:none}
+  .voice b{display:block;font-size:17px}
+  .voice span{color:var(--muted);font-size:13px}
+  .voice.on{border-color:var(--accent);background:#2a2110}
+  .slider{margin:10px 0}
+  .slider .row{justify-content:space-between}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  .val{font-weight:600;color:var(--text)}
+  button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:10px 16px;font-weight:600}
+  .big{width:100%;background:var(--accent);color:#111;font-size:19px;padding:14px;margin-top:8px}
+  .big:disabled{opacity:.6;cursor:wait}
+  .ghost{background:transparent;color:var(--muted);border:1px solid var(--line)}
+  .ghost:hover{color:var(--text);border-color:var(--muted)}
+  .green{background:var(--accent2);color:#06210f}
+  .msg{margin-top:10px;font-size:14px;min-height:20px}
+  .msg.err{color:var(--danger)} .msg.ok{color:var(--accent2)}
+  .result{display:none;margin-top:14px;padding:14px;border-radius:12px;background:#0b121a;border:1px solid var(--line)}
+  audio{width:100%;margin:6px 0 10px}
+  a.btn{display:inline-block;text-decoration:none;border-radius:10px;padding:8px 12px;font-weight:600;font-size:14px}
+  .hist{max-height:460px;overflow:auto;display:flex;flex-direction:column;gap:10px}
+  .item{border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px}
+  .item p{margin:0 0 6px;color:var(--muted)}
+  .item audio{height:34px;margin:4px 0}
+  .muted{color:var(--muted);font-size:13px}
+  .spin{display:inline-block;width:16px;height:16px;border:3px solid #111;border-right-color:transparent;border-radius:50%;animation:s 1s linear infinite;vertical-align:-3px;margin-right:6px}
+  @keyframes s{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">TK</div>
+  <div>
+    <h1>កម្មវិធីបញ្ចូលសំឡេងខ្មែរ · Voice Over</h1>
+    <small>ហាង TK Shop · ខេត្តកំពង់ធំ — សរសេរអត្ថបទ ហើយទទួលបានសំឡេង MP3 + Subtitle សម្រាប់ CapCut</small>
+  </div>
+</header>
+
+<main>
+  <section class="card">
+    <div class="row between">
+      <h2>① សរសេរអត្ថបទ (Script)</h2>
+      <div class="row">
+        <label for="tpl">គំរូអត្ថបទ</label>
+        <select id="tpl">
+          <option value="">— ជ្រើសរើសគំរូ —</option>
+          <option value="ad">ផ្សាយលក់ទំនិញ (Product ad)</option>
+          <option value="promo">ប្រូម៉ូសិន (Promotion)</option>
+          <option value="shop">ណែនាំហាង (Shop intro)</option>
+          <option value="service">សេវាជួសជុល (Repair service)</option>
+        </select>
+      </div>
+    </div>
+    <textarea id="text" placeholder="សរសេរ ឬបិទភ្ជាប់ (Paste) អត្ថបទខ្មែរនៅទីនេះ..."></textarea>
+    <div class="row between muted">
+      <span id="count">0 តួអក្សរ</span>
+      <span>គន្លឹះ៖ ដាក់ «។» ឬ «,» ដើម្បីឲ្យសំឡេងឈប់សម្រាក · លេខទូរស័ព្ទ សរសេរដកឃ្លា 012 345 678</span>
+    </div>
+  </section>
+
+  <aside class="card">
+    <h2>② ជ្រើសរើសសំឡេង</h2>
+    <div class="voices">
+      <div class="voice on" data-v="female"><b>👩 ស្រីមុំ</b><span>សំឡេងស្រី (Female)</span></div>
+      <div class="voice" data-v="male"><b>👨 ពិសិដ្ឋ</b><span>សំឡេងប្រុស (Male)</span></div>
+    </div>
+
+    <div class="slider">
+      <div class="row"><label>ល្បឿន (Speed)</label><span class="val" id="rateV">0%</span></div>
+      <input type="range" id="rate" min="-50" max="50" step="5" value="0">
+    </div>
+    <div class="slider">
+      <div class="row"><label>កម្ពស់សំឡេង (Pitch)</label><span class="val" id="pitchV">0Hz</span></div>
+      <input type="range" id="pitch" min="-30" max="30" step="2" value="0">
+    </div>
+    <div class="slider">
+      <div class="row"><label>ភាពខ្លាំង (Volume)</label><span class="val" id="volumeV">0%</span></div>
+      <input type="range" id="volume" min="-50" max="50" step="5" value="0">
+    </div>
+    <button class="ghost" id="reset" style="width:100%">↺ កំណត់ឡើងវិញ (Reset)</button>
+
+    <button class="big" id="go">🎙️ បង្កើតសំឡេង</button>
+    <div class="msg" id="msg"></div>
+
+    <div class="result" id="result">
+      <div class="muted">③ សំឡេងរួចរាល់ ✔</div>
+      <audio id="player" controls></audio>
+      <div class="row">
+        <a class="btn green" id="dlMp3" href="#">⬇ ទាញយក MP3</a>
+        <a class="btn ghost" id="dlSrt" href="#">⬇ Subtitle (SRT)</a>
+      </div>
+    </div>
+  </aside>
+
+  <section class="card" style="grid-column:1/-1">
+    <div class="row between">
+      <h2>ប្រវត្តិ (History)</h2>
+      <button class="ghost" id="folder">📂 បើកថតឯកសារ</button>
+    </div>
+    <div class="hist" id="hist"><span class="muted">មិនទាន់មានសំឡេងនៅឡើយ។</span></div>
+  </section>
+</main>
+
+<script>
+const TEMPLATES = {
+  ad: "សួស្តីបងប្អូនទាំងអស់គ្នា។ ហាង TK Shop ខេត្តកំពង់ធំ, មានលក់ [ឈ្មោះទំនិញ] គុណភាពល្អ, តម្លៃសមរម្យ។ [ចំណុចពិសេសរបស់ទំនិញ]។ មានទាំងលក់រាយ និងលក់ដុំ។ បងប្អូនអាចមកទិញផ្ទាល់នៅហាង, ឬឆាតមកផេកហាងយើងខ្ញុំបានភ្លាមៗ។",
+  promo: "ប្រូម៉ូសិនពិសេសពីហាង TK Shop។ ចាប់ពីថ្ងៃនេះ, ដល់ថ្ងៃទី [កាលបរិច្ឆេទ], ទិញ [ឈ្មោះទំនិញ] បញ្ចុះតម្លៃជូន [ចំនួន] ភាគរយ។ ចំនួនមានកំណត់, ប្រញាប់ឡើងណាបងប្អូន។",
+  shop: "ហាង TK Shop មានលក់សម្ភារៈអេឡិចត្រូនិក, និងគ្រឿងអគ្គិសនីគ្រប់ប្រភេទ, ដូចជា ខ្សែភ្លើង, ព្រីភ្លើង, អំពូល LED, ម៉ែត្រវាស់ភ្លើង, អំភ្លី, និងផ្ទាំងសូឡា។ ហាងយើងខ្ញុំស្ថិតនៅតាមផ្លូវជាតិលេខ៦, ខេត្តកំពង់ធំ។ សូមទំនាក់ទំនងតាមលេខ [លេខទូរស័ព្ទ ឧ. 012 345 678]។",
+  service: "ទិញទំនិញពីហាង TK Shop, បងប្អូននឹងទទួលបានសេវាជួសជុល, និងការណែនាំពីជាងជំនាញ។ សេវានេះមានសម្រាប់តែទំនិញដែលទិញពីហាងយើងខ្ញុំប៉ុណ្ណោះ។ ទុកចិត្តបាន, លឿនរហ័ស, និងស្មោះត្រង់។ អញ្ជើញមកហាង TK Shop ខេត្តកំពង់ធំ។"
+};
+const $ = id => document.getElementById(id);
+let voice = "female";
+
+function updCount(){ $("count").textContent = $("text").value.length + " តួអក្សរ"; }
+$("text").addEventListener("input", updCount);
+$("tpl").addEventListener("change", e => {
+  if (!e.target.value) return;
+  if ($("text").value.trim() && !confirm("ជំនួសអត្ថបទបច្ចុប្បន្ន? (Replace current text?)")) { e.target.value=""; return; }
+  $("text").value = TEMPLATES[e.target.value]; e.target.value=""; updCount(); $("text").focus();
+});
+
+document.querySelectorAll(".voice").forEach(el => el.onclick = () => {
+  document.querySelectorAll(".voice").forEach(x => x.classList.remove("on"));
+  el.classList.add("on"); voice = el.dataset.v;
+});
+
+const units = {rate:"%", pitch:"Hz", volume:"%"};
+for (const k in units){
+  const show = () => { const v=+$(k).value; $(k+"V").textContent = (v>0?"+":"")+v+units[k]; };
+  $(k).addEventListener("input", show); show();
+}
+$("reset").onclick = () => { for (const k in units){ $(k).value=0; $(k).dispatchEvent(new Event("input")); } };
+
+function msg(t, cls){ $("msg").className = "msg " + (cls||""); $("msg").innerHTML = t; }
+
+$("go").onclick = async () => {
+  const text = $("text").value.trim();
+  if (!text) return msg("សូមសរសេរអត្ថបទជាមុនសិន។", "err");
+  if (/\[[^\]]*\]/.test(text) && !confirm("អត្ថបទនៅមាន [ ... ] ដែលមិនទាន់ប្តូរ។ បន្តទៀតឬ? (Text still has [ ] placeholders. Continue?)")) return;
+  $("go").disabled = true; $("go").innerHTML = '<span class="spin"></span>កំពុងបង្កើត...';
+  msg("");
+  try{
+    const r = await fetch("/api/tts", {method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({text, voice, rate:$("rate").value, pitch:$("pitch").value, volume:$("volume").value})});
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || "Error");
+    const t = "?t=" + Date.now();
+    $("player").src = d.mp3 + t; $("player").play().catch(()=>{});
+    $("dlMp3").href = d.mp3 + "?dl=1"; $("dlSrt").href = d.srt + "?dl=1";
+    $("result").style.display = "block";
+    msg("រួចរាល់! ឯកសារត្រូវបានរក្សាទុកក្នុងថត VoiceOver_Output ✔", "ok");
+    loadHist();
+  }catch(e){ msg(e.message, "err"); }
+  finally{ $("go").disabled = false; $("go").innerHTML = "🎙️ បង្កើតសំឡេង"; }
+};
+
+async function loadHist(){
+  try{
+    const items = await (await fetch("/api/history")).json();
+    if (!items.length) return;
+    $("hist").innerHTML = "";
+    for (const it of items){
+      const m = it.name.match(/TK_(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})/);
+      const when = m ? `${m[3]}/${m[2]}/${m[1]} ${m[4]}:${m[5]}` : it.name;
+      const who = it.name.endsWith("_male") ? "👨 ពិសិដ្ឋ" : "👩 ស្រីមុំ";
+      const div = document.createElement("div"); div.className = "item";
+      div.innerHTML = `<div class="row between"><b>${who}</b><span class="muted">${when} · ${it.kb} KB</span></div>
+        <p></p><audio controls preload="none" src="${it.mp3}"></audio>
+        <div class="row"><a class="btn green" href="${it.mp3}?dl=1">⬇ MP3</a><a class="btn ghost" href="${it.srt}?dl=1">⬇ SRT</a>
+        <button class="ghost reuse">✎ ប្រើអត្ថបទនេះម្តងទៀត</button></div>`;
+      div.querySelector("p").textContent = it.text + (it.text.length >= 90 ? "…" : "");
+      div.querySelector(".reuse").onclick = async () => {
+        const full = await (await fetch(`/out/${it.name}.txt`)).text();
+        $("text").value = full; updCount(); window.scrollTo({top:0, behavior:"smooth"});
+      };
+      $("hist").appendChild(div);
+    }
+  }catch(e){}
+}
+$("folder").onclick = () => fetch("/api/open-folder", {method:"POST"});
+loadHist(); updCount();
+</script>
+</body>
+</html>

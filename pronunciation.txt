@@ -1,0 +1,7 @@
+# Pronunciation fixes - how the voice should SAY a word.
+# One rule per line:  word in your script = how to say it in Khmer
+# Your script stays the same; only the voice changes.
+# If a word still sounds wrong, change the right side and try again.
+TK Shop = ធីខេ សប
+LED = អិលអ៊ីឌី
+UNI-T = យូនី ធី
