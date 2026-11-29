@@ -1,0 +1,52 @@
+name: Build Windows app
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: pip install -r requirements.txt pyinstaller
+
+      - name: Build exe (folder mode, no UPX)
+        run: >
+          pyinstaller --noconfirm --clean --onedir --noupx
+          --name TK_VoiceOver
+          --add-data "index.html;."
+          --add-data "pronunciation.txt;."
+          app.py
+
+      - name: Add readme
+        run: Copy-Item README.txt dist/TK_VoiceOver/
+
+      - name: Test the exe (real Khmer voices)
+        env:
+          TK_NO_BROWSER: "1"
+        run: |
+          $p = Start-Process -FilePath "dist/TK_VoiceOver/TK_VoiceOver.exe" -PassThru
+          python smoke_test.py
+          Stop-Process -Id $p.Id -Force
+          Remove-Item -Recurse -Force dist/TK_VoiceOver/VoiceOver_Output -ErrorAction SilentlyContinue
+
+      - name: Upload app
+        uses: actions/upload-artifact@v4
+        with:
+          name: TK_VoiceOver_Windows
+          path: dist/
+
+      - name: Upload test voices
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test_voices
+          path: samples/
