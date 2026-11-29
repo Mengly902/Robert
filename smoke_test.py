@@ -16,7 +16,7 @@ for v in ("female", "male"):
         data=json.dumps({"text": TEXT, "voice": v}).encode(),
         headers={"Content-Type": "application/json"})
     d = json.load(urllib.request.urlopen(req, timeout=60))
-    mp3 = urllib.request.urlopen("http://127.0.0.1:5050" + d["mp3"]).read()
+    mp3 = urllib.request.urlopen("http://127.0.0.1:5050" + d["audio"]).read()
     srt = urllib.request.urlopen("http://127.0.0.1:5050" + d["srt"]).read()
     print(v, len(mp3), "bytes mp3,", len(srt), "bytes srt")
     assert len(mp3) > 5000, "audio too small"
