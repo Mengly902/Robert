@@ -3,3 +3,4 @@ VoiceOver_Output/
 build/
 dist/
 *.spec
+gemini_key.txt

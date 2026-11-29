@@ -34,6 +34,15 @@
   .voice b{display:block;font-size:17px}
   .voice span{color:var(--muted);font-size:13px}
   .voice.on{border-color:var(--accent);background:#2a2110}
+  .engines{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+  .eng{border:2px solid var(--line);border-radius:10px;padding:8px;text-align:center;cursor:pointer;font-size:14px}
+  .eng b{display:block;font-size:15px} .eng span{color:var(--muted);font-size:12px}
+  .eng.on{border-color:var(--accent2);background:#0f2a1a}
+  .hide{display:none}
+  input[type=password],input[type=text]{width:100%;background:#0b121a;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit}
+  #gstyle{min-height:80px;font-size:14px}
+  .keybox{border:1px dashed var(--line);border-radius:10px;padding:10px;margin-top:10px;font-size:13px}
+  .keybox a{color:var(--accent)}
   .slider{margin:10px 0}
   .slider .row{justify-content:space-between}
   input[type=range]{width:100%;accent-color:var(--accent)}
@@ -91,6 +100,42 @@
 
   <aside class="card">
     <h2>② ជ្រើសរើសសំឡេង</h2>
+    <div class="engines">
+      <div class="eng on" data-e="ms"><b>🤖 Microsoft</b><span>ឥតគិតថ្លៃ · មាន Subtitle</span></div>
+      <div class="eng" data-e="gemini"><b>✨ Gemini</b><span>ធម្មជាតិដូចមនុស្ស</span></div>
+    </div>
+
+    <div id="gemPanel" class="hide">
+      <label>សំឡេង Gemini</label>
+      <select id="gvoice" style="width:100%;margin:4px 0 10px">
+        <optgroup label="👩 ស្រី">
+          <option value="Kore">Kore — ច្បាស់ ទំនុកចិត្ត</option>
+          <option value="Aoede">Aoede — ស្រាលៗ រាក់ទាក់</option>
+          <option value="Leda">Leda — ក្មេង ស្រស់</option>
+          <option value="Sulafat">Sulafat — កក់ក្តៅ</option>
+          <option value="Achernar">Achernar — ទន់ភ្លន់</option>
+        </optgroup>
+        <optgroup label="👨 ប្រុស">
+          <option value="Puck">Puck — សប្បាយ រស់រវើក</option>
+          <option value="Charon">Charon — ជ្រៅ ចាស់ទុំ</option>
+          <option value="Orus">Orus — រឹងមាំ</option>
+          <option value="Achird">Achird — រាក់ទាក់</option>
+          <option value="Sadachbia">Sadachbia — រស់រវើក</option>
+        </optgroup>
+      </select>
+      <label>របៀបនិយាយ (Style) — សរសេរជាអង់គ្លេស ឬខ្មែរ</label>
+      <textarea id="gstyle"></textarea>
+      <div class="keybox" id="keybox">
+        🔑 <b>Gemini API key</b> — យកឥតគិតថ្លៃពី <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a>
+        <div class="row" style="margin-top:6px;flex-wrap:nowrap">
+          <input type="password" id="gkey" placeholder="បិទភ្ជាប់ key នៅទីនេះ">
+          <button class="green" id="saveKey">រក្សាទុក</button>
+        </div>
+        <div class="muted" id="keyStatus"></div>
+      </div>
+    </div>
+
+    <div id="msPanel">
     <div class="voices">
       <div class="voice on" data-v="female"><b>👩 ស្រីមុំ</b><span>សំឡេងស្រី (Female)</span></div>
       <div class="voice" data-v="male"><b>👨 ពិសិដ្ឋ</b><span>សំឡេងប្រុស (Male)</span></div>
@@ -109,6 +154,7 @@
       <input type="range" id="volume" min="-50" max="50" step="5" value="0">
     </div>
     <button class="ghost" id="reset" style="width:100%">↺ កំណត់ឡើងវិញ (Reset)</button>
+    </div>
 
     <button class="big" id="go">🎙️ បង្កើតសំឡេង</button>
     <div class="msg" id="msg"></div>
@@ -117,7 +163,7 @@
       <div class="muted">③ សំឡេងរួចរាល់ ✔</div>
       <audio id="player" controls></audio>
       <div class="row">
-        <a class="btn green" id="dlMp3" href="#">⬇ ទាញយក MP3</a>
+        <a class="btn green" id="dlMp3" href="#">⬇ ទាញយកសំឡេង</a>
         <a class="btn ghost" id="dlSrt" href="#">⬇ Subtitle (SRT)</a>
       </div>
     </div>
@@ -141,6 +187,35 @@ const TEMPLATES = {
 };
 const $ = id => document.getElementById(id);
 let voice = "female";
+let engine = "ms";
+const store = { get:k=>{try{return localStorage.getItem(k)}catch(e){return null}}, set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}} };
+
+function setEngine(e){
+  engine = e; store.set("engine", e);
+  document.querySelectorAll(".eng").forEach(x => x.classList.toggle("on", x.dataset.e === e));
+  $("gemPanel").classList.toggle("hide", e !== "gemini");
+  $("msPanel").classList.toggle("hide", e === "gemini");
+}
+document.querySelectorAll(".eng").forEach(el => el.onclick = () => setEngine(el.dataset.e));
+$("gvoice").onchange = () => store.set("gvoice", $("gvoice").value);
+$("gstyle").oninput = () => store.set("gstyle", $("gstyle").value);
+function showKey(has){
+  $("keyStatus").textContent = has ? "✔ មាន key រួចហើយ (ប្តូរបាន)" : "មិនទាន់មាន key";
+  $("keyStatus").style.color = has ? "var(--accent2)" : "var(--muted)";
+}
+$("saveKey").onclick = async () => {
+  const r = await fetch("/api/key", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({key: $("gkey").value})});
+  const d = await r.json(); $("gkey").value = ""; showKey(d.hasKey);
+};
+(async () => {
+  try{
+    const st = await (await fetch("/api/settings")).json();
+    $("gstyle").value = store.get("gstyle") || st.style;
+    showKey(st.hasKey);
+  }catch(e){}
+  if (store.get("gvoice")) $("gvoice").value = store.get("gvoice");
+  setEngine(store.get("engine") || "ms");
+})();
 
 function updCount(){ $("count").textContent = $("text").value.length + " តួអក្សរ"; }
 $("text").addEventListener("input", updCount);
@@ -167,17 +242,21 @@ function msg(t, cls){ $("msg").className = "msg " + (cls||""); $("msg").innerHTM
 $("go").onclick = async () => {
   const text = $("text").value.trim();
   if (!text) return msg("សូមសរសេរអត្ថបទជាមុនសិន។", "err");
+  if (engine === "gemini" && text.length > 1500) return msg("Gemini៖ សូមដាក់អត្ថបទខ្លីជាង 1500 តួ។ កាត់ជាផ្នែកៗ។", "err");
   if (/\[[^\]]*\]/.test(text) && !confirm("អត្ថបទនៅមាន [ ... ] ដែលមិនទាន់ប្តូរ។ បន្តទៀតឬ? (Text still has [ ] placeholders. Continue?)")) return;
   $("go").disabled = true; $("go").innerHTML = '<span class="spin"></span>កំពុងបង្កើត...';
   msg("");
   try{
     const r = await fetch("/api/tts", {method:"POST", headers:{"Content-Type":"application/json"},
-      body: JSON.stringify({text, voice, rate:$("rate").value, pitch:$("pitch").value, volume:$("volume").value})});
+      body: JSON.stringify({text, voice, engine, gvoice:$("gvoice").value, style:$("gstyle").value,
+                            rate:$("rate").value, pitch:$("pitch").value, volume:$("volume").value})});
     const d = await r.json();
     if (!r.ok) throw new Error(d.error || "Error");
     const t = "?t=" + Date.now();
-    $("player").src = d.mp3 + t; $("player").play().catch(()=>{});
-    $("dlMp3").href = d.mp3 + "?dl=1"; $("dlSrt").href = d.srt + "?dl=1";
+    $("player").src = d.audio + t; $("player").play().catch(()=>{});
+    $("dlMp3").href = d.audio + "?dl=1";
+    $("dlSrt").style.display = d.srt ? "" : "none";
+    if (d.srt) $("dlSrt").href = d.srt + "?dl=1";
     $("result").style.display = "block";
     msg("រួចរាល់! ឯកសារត្រូវបានរក្សាទុកក្នុងថត VoiceOver_Output ✔", "ok");
     loadHist();
@@ -193,11 +272,12 @@ async function loadHist(){
     for (const it of items){
       const m = it.name.match(/TK_(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})/);
       const when = m ? `${m[3]}/${m[2]}/${m[1]} ${m[4]}:${m[5]}` : it.name;
-      const who = it.name.endsWith("_male") ? "👨 ពិសិដ្ឋ" : "👩 ស្រីមុំ";
+      const gm = it.name.match(/_gemini-(\w+)$/);
+      const who = gm ? "✨ Gemini " + gm[1] : (it.name.endsWith("_male") ? "👨 ពិសិដ្ឋ" : "👩 ស្រីមុំ");
       const div = document.createElement("div"); div.className = "item";
       div.innerHTML = `<div class="row between"><b>${who}</b><span class="muted">${when} · ${it.kb} KB</span></div>
-        <p></p><audio controls preload="none" src="${it.mp3}"></audio>
-        <div class="row"><a class="btn green" href="${it.mp3}?dl=1">⬇ MP3</a><a class="btn ghost" href="${it.srt}?dl=1">⬇ SRT</a>
+        <p></p><audio controls preload="none" src="${it.audio}"></audio>
+        <div class="row"><a class="btn green" href="${it.audio}?dl=1">⬇ សំឡេង</a>${it.srt ? `<a class="btn ghost" href="${it.srt}?dl=1">⬇ SRT</a>` : ""}
         <button class="ghost reuse">✎ ប្រើអត្ថបទនេះម្តងទៀត</button></div>`;
       div.querySelector("p").textContent = it.text + (it.text.length >= 90 ? "…" : "");
       div.querySelector(".reuse").onclick = async () => {

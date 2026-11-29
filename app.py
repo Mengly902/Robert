@@ -5,6 +5,7 @@ Uses Microsoft Edge neural Khmer voices through the free `edge-tts` library.
 Run:  python app.py   (or double-click Start.bat on Windows)
 """
 import asyncio
+import base64
 import json
 import os
 import re
@@ -16,6 +17,8 @@ from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs, unquote
+import urllib.request
+import urllib.error
 
 import shutil
 
@@ -38,6 +41,56 @@ VOICES = {
 }
 MAX_CHARS = 5000
 PRONOUNCE_FILE = BASE / "pronunciation.txt"
+KEY_FILE = BASE / "gemini_key.txt"
+GEMINI_MODEL = "gemini-3.8-flash-tts"
+GEMINI_VOICES = {"Kore", "Aoede", "Leda", "Sulafat", "Achernar",
+                 "Puck", "Charon", "Orus", "Achird", "Sadachbia"}
+DEFAULT_STYLE = ("Speak natural Cambodian Khmer like a friendly, warm local shop owner "
+                 "talking to customers. Relaxed, clear, a little cheerful, not robotic.")
+
+
+def get_key():
+    return KEY_FILE.read_text(encoding="utf-8").strip() if KEY_FILE.exists() else ""
+
+
+def gemini_voice(text, voice, style, wav_path):
+    key = get_key()
+    if not key:
+        raise ValueError("សូមដាក់ Gemini API key ជាមុនសិន (ក្នុងប្រអប់ 🔑 Gemini API key)។")
+    body = {
+        "contents": [{"role": "user", "parts": [{
+            "text": text,
+            "speech_metadata": {"style": style or DEFAULT_STYLE},
+        }]}],
+        "generationConfig": {
+            "responseModalities": ["AUDIO"],
+            "speechConfig": {"voiceConfig": {"voice": voice}},
+        },
+    }
+    req = urllib.request.Request(
+        f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent",
+        data=json.dumps(body).encode("utf-8"),
+        headers={"x-goog-api-key": key, "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=180) as r:
+            data = json.load(r)
+    except urllib.error.HTTPError as e:
+        detail = e.read().decode("utf-8", "replace")[:300]
+        print("Gemini error:", e.code, detail)
+        if e.code == 429:
+            raise ValueError("Gemini ប្រើអស់ចំនួនឥតគិតថ្លៃសម្រាប់ពេលនេះហើយ។ សូមរង់ចាំបន្តិច ឬប្រើសំឡេង Microsoft។ (Gemini free limit reached.)")
+        if e.code in (400, 401, 403):
+            raise ValueError("Gemini API key មិនត្រឹមត្រូវ ឬមិនទាន់បើកប្រើ។ សូមពិនិត្យ key ម្តងទៀត។ (" + str(e.code) + ")")
+        raise
+    part = data["candidates"][0]["content"]["parts"][0]["inlineData"]
+    audio = base64.b64decode(part["data"])
+    if not audio.startswith(b"RIFF"):          # raw PCM -> wrap in a WAV header
+        import io, wave
+        buf = io.BytesIO()
+        with wave.open(buf, "wb") as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(24000); w.writeframes(audio)
+        audio = buf.getvalue()
+    wav_path.write_bytes(audio)
 
 
 def apply_pronunciation(text):
@@ -79,13 +132,23 @@ def make_voice(data):
         raise ValueError("សូមសរសេរអត្ថបទជាមុនសិន។ (Please type some text.)")
     if len(text) > MAX_CHARS:
         raise ValueError(f"អត្ថបទវែងពេក (លើស {MAX_CHARS} តួ)។ សូមកាត់ជាផ្នែកៗ។")
+    stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+
+    if data.get("engine") == "gemini":
+        gv = data.get("gvoice", "Kore")
+        gv = gv if gv in GEMINI_VOICES else "Kore"
+        name = f"TK_{stamp}_gemini-{gv}"
+        wav = OUT / f"{name}.wav"
+        gemini_voice(text, gv, (data.get("style") or "").strip(), wav)
+        (OUT / f"{name}.txt").write_text(text, encoding="utf-8")
+        return {"name": name, "audio": f"/out/{name}.wav", "srt": None}
+
     gender = data.get("voice", "female")
     voice = VOICES.get(gender, VOICES["female"])
     rate = signed(data.get("rate", 0), "%")
     pitch = signed(data.get("pitch", 0), "Hz")
     volume = signed(data.get("volume", 0), "%")
 
-    stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     name = f"TK_{stamp}_{gender}"
     mp3 = OUT / f"{name}.mp3"
     srt = OUT / f"{name}.srt"
@@ -95,21 +158,23 @@ def make_voice(data):
     if not mp3.exists() or mp3.stat().st_size == 0:
         raise RuntimeError("no audio")
     txt.write_text(text, encoding="utf-8")
-    return {"name": name, "mp3": f"/out/{name}.mp3", "srt": f"/out/{name}.srt"}
+    return {"name": name, "audio": f"/out/{name}.mp3", "srt": f"/out/{name}.srt"}
 
 
 def history():
     items = []
-    for mp3 in sorted(OUT.glob("TK_*.mp3"), reverse=True)[:50]:
-        name = mp3.stem
+    files = list(OUT.glob("TK_*.mp3")) + list(OUT.glob("TK_*.wav"))
+    for f in sorted(files, key=lambda x: x.stem, reverse=True)[:50]:
+        name = f.stem
         txt = OUT / f"{name}.txt"
         preview = txt.read_text(encoding="utf-8")[:90] if txt.exists() else ""
+        has_srt = (OUT / f"{name}.srt").exists()
         items.append({
             "name": name,
-            "mp3": f"/out/{name}.mp3",
-            "srt": f"/out/{name}.srt",
+            "audio": f"/out/{f.name}",
+            "srt": f"/out/{name}.srt" if has_srt else None,
             "text": preview,
-            "kb": round(mp3.stat().st_size / 1024),
+            "kb": round(f.stat().st_size / 1024),
         })
     return items
 
@@ -145,16 +210,18 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/":
             html = (RES / "index.html").read_text(encoding="utf-8")
             return self._send(200, html, "text/html; charset=utf-8")
+        if url.path == "/api/settings":
+            return self._send(200, {"hasKey": bool(get_key()), "style": DEFAULT_STYLE})
         if url.path == "/api/history":
             return self._send(200, history())
         if url.path.startswith("/out/"):
             fname = unquote(url.path[5:])
-            if not re.fullmatch(r"TK_[0-9_]+_(female|male)\.(mp3|srt|txt)", fname):
+            if not re.fullmatch(r"TK_[0-9_]+_(female|male|gemini-[A-Za-z]+)\.(mp3|wav|srt|txt)", fname):
                 return self._send(404, {"error": "not found"})
             f = OUT / fname
             if not f.exists():
                 return self._send(404, {"error": "not found"})
-            ctype = {"mp3": "audio/mpeg", "srt": "text/plain; charset=utf-8",
+            ctype = {"mp3": "audio/mpeg", "wav": "audio/wav", "srt": "text/plain; charset=utf-8",
                      "txt": "text/plain; charset=utf-8"}[fname.rsplit(".", 1)[1]]
             extra = {}
             if "dl" in parse_qs(url.query):
@@ -177,6 +244,9 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:  # network / service problems
                 print("TTS error:", repr(e))
                 return self._send(500, {"error": "មិនអាចបង្កើតសំឡេងបានទេ។ សូមពិនិត្យអ៊ីនធឺណិត ហើយសាកម្តងទៀត។ (Check your internet and try again.)"})
+        if url.path == "/api/key":
+            KEY_FILE.write_text((data.get("key") or "").strip(), encoding="utf-8")
+            return self._send(200, {"hasKey": bool(get_key())})
         if url.path == "/api/open-folder":
             open_folder()
             return self._send(200, {"ok": True})
